@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smoother Skin</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <h1>Smoother Skin</h1>
+      <div class="status-indicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Loading...</span>
+      </div>
+    </header>
+    
+    <main class="popup-main">
+      <div class="control-section">
+        <label class="toggle-label">
+          <input type="checkbox" id="enableToggle">
+          <span class="toggle-slider"></span>
+          <span class="toggle-text">Enable Skin Smoothing</span>
+        </label>
+      </div>
+      
+      <div class="control-section">
+        <label for="smoothingLevel">Smoothing Level:</label>
+        <select id="smoothingLevel" disabled>
+          <option value="light">Light</option>
+          <option value="medium" selected>Medium</option>
+          <option value="strong">Strong</option>
+        </select>
+      </div>
+      
+      <div class="control-section">
+        <label class="checkbox-label">
+          <input type="checkbox" id="autoStart">
+          <span class="checkbox-custom"></span>
+          <span class="checkbox-text">Auto-start on video calls</span>
+        </label>
+      </div>
+      
+      <div class="info-section">
+        <p class="info-text">
+          <strong>Supported platforms:</strong><br>
+          • Google Meet<br>
+          • Zoom<br>
+          • Microsoft Teams
+        </p>
+      </div>
+    </main>
+    
+    <footer class="popup-footer">
+      <button id="resetSettings" class="reset-btn">Reset to Defaults</button>
+    </footer>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>

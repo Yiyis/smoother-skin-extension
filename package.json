@@ -1,0 +1,46 @@
+{
+  "name": "smoother-skin-extension",
+  "version": "1.0.0",
+  "description": "A Chrome extension that applies real-time skin smoothing filters to video calls",
+  "main": "background.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "echo \"No build process required for Chrome extension\"",
+    "dev": "echo \"Load extension in Chrome with Developer mode enabled\"",
+    "install-deps": "mkdir -p libs && cd libs && npm install @mediapipe/face_mesh @mediapipe/camera_utils @mediapipe/drawing_utils @tensorflow/tfjs @tensorflow/tfjs-backend-webgl"
+  },
+  "keywords": [
+    "chrome-extension",
+    "video-processing",
+    "skin-smoothing",
+    "webgl",
+    "video-calls",
+    "google-meet",
+    "zoom",
+    "teams",
+    "mediapipe",
+    "tensorflow",
+    "ai-beautification"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/smoother-skin-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/smoother-skin-extension/issues"
+  },
+  "homepage": "https://github.com/yourusername/smoother-skin-extension#readme",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "devDependencies": {},
+  "dependencies": {
+    "@mediapipe/face_mesh": "^0.4.1633559619",
+    "@mediapipe/camera_utils": "^0.3.1675466862",
+    "@mediapipe/drawing_utils": "^0.3.1675466862",
+    "@tensorflow/tfjs": "^4.15.0",
+    "@tensorflow/tfjs-backend-webgl": "^4.15.0"
+  }
+}
