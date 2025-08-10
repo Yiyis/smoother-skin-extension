@@ -32,7 +32,10 @@
       "resources": [
         "libs/*",
         "assets/*",
-        "content-scripts/video-processor.js"
+        "content-scripts/video-processor.js",
+        "libs/core/performance-monitor.js",
+        "libs/core/worker-manager.js",
+        "libs/core/frame-processor.js"
       ],
       "matches": ["<all_urls>"]
     }
