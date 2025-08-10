@@ -4,6 +4,7 @@
   
   let isInjected = false;
   let videoProcessor = null;
+  let streamInterceptor = null;
   
   // Check if we're on a supported platform
   function getPlatform() {
@@ -33,23 +34,41 @@
   function injectVideoProcessor() {
     if (isInjected) return;
     
-    const script = document.createElement('script');
-    script.src = chrome.runtime.getURL('content-scripts/video-processor.js');
-    script.onload = () => {
-      console.log('Video processor injected successfully');
-      isInjected = true;
+    // Inject WebRTC stream interceptor first
+    const interceptorScript = document.createElement('script');
+    interceptorScript.src = chrome.runtime.getURL('libs/webrtc/stream-interceptor.js');
+    interceptorScript.onload = () => {
+      console.log('WebRTC stream interceptor injected successfully');
       
-      // Initialize video processing
-      if (window.SmootherSkinProcessor) {
-        videoProcessor = new window.SmootherSkinProcessor();
-        videoProcessor.init();
-      }
+      // Then inject video processor
+      const processorScript = document.createElement('script');
+      processorScript.src = chrome.runtime.getURL('content-scripts/video-processor.js');
+      processorScript.onload = () => {
+        console.log('Video processor injected successfully');
+        isInjected = true;
+        
+        // Initialize both components
+        if (window.SmootherSkinProcessor && window.WebRTCStreamInterceptor) {
+          videoProcessor = new window.SmootherSkinProcessor();
+          streamInterceptor = new window.WebRTCStreamInterceptor();
+          
+          // Initialize in sequence
+          videoProcessor.init().then(() => {
+            streamInterceptor.init(videoProcessor);
+          });
+        }
+      };
+      processorScript.onerror = (error) => {
+        console.error('Failed to inject video processor:', error);
+      };
+      
+      document.head.appendChild(processorScript);
     };
-    script.onerror = (error) => {
-      console.error('Failed to inject video processor:', error);
+    interceptorScript.onerror = (error) => {
+      console.error('Failed to inject WebRTC stream interceptor:', error);
     };
     
-    document.head.appendChild(script);
+    document.head.appendChild(interceptorScript);
   }
   
   // Main initialization function
@@ -108,9 +127,15 @@
     if (request.action === 'toggleExtension') {
       if (request.enabled) {
         init();
-      } else if (videoProcessor) {
-        videoProcessor.destroy();
-        videoProcessor = null;
+      } else {
+        if (streamInterceptor) {
+          streamInterceptor.destroy();
+          streamInterceptor = null;
+        }
+        if (videoProcessor) {
+          videoProcessor.destroy();
+          videoProcessor = null;
+        }
         isInjected = false;
       }
     }

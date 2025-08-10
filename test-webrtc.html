@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC Stream Interceptor Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .video-container {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        video {
+            border: 2px solid #ccc;
+            max-width: 300px;
+        }
+        .controls {
+            margin: 20px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>WebRTC Stream Interceptor Test</h1>
+    
+    <div class="controls">
+        <button id="startCamera">Start Camera</button>
+        <button id="startScreen">Start Screen Share</button>
+        <button id="stopStreams">Stop All Streams</button>
+    </div>
+    
+    <div id="status" class="status info">Ready to test WebRTC stream interception</div>
+    
+    <div class="video-container">
+        <div>
+            <h3>Original Stream</h3>
+            <video id="originalVideo" autoplay muted></video>
+        </div>
+        <div>
+            <h3>Intercepted Stream</h3>
+            <video id="interceptedVideo" autoplay muted></video>
+        </div>
+    </div>
+    
+    <div>
+        <h3>Test Results</h3>
+        <ul id="testResults"></ul>
+    </div>
+
+    <script>
+        // Test the WebRTC stream interceptor
+        class WebRTCTester {
+            constructor() {
+                this.originalStream = null;
+                this.interceptedStream = null;
+                this.originalVideo = document.getElementById('originalVideo');
+                this.interceptedVideo = document.getElementById('interceptedVideo');
+                this.statusDiv = document.getElementById('status');
+                this.testResults = document.getElementById('testResults');
+                
+                this.setupEventListeners();
+                this.testMediaStreamTrackProcessor();
+            }
+            
+            setupEventListeners() {
+                document.getElementById('startCamera').addEventListener('click', () => this.testCameraCapture());
+                document.getElementById('startScreen').addEventListener('click', () => this.testScreenCapture());
+                document.getElementById('stopStreams').addEventListener('click', () => this.stopStreams());
+            }
+            
+            updateStatus(message, type = 'info') {
+                this.statusDiv.textContent = message;
+                this.statusDiv.className = `status ${type}`;
+            }
+            
+            addTestResult(result, success = true) {
+                const li = document.createElement('li');
+                li.textContent = result;
+                li.style.color = success ? 'green' : 'red';
+                this.testResults.appendChild(li);
+            }
+            
+            testMediaStreamTrackProcessor() {
+                if (window.MediaStreamTrackProcessor) {
+                    this.addTestResult('✓ MediaStreamTrackProcessor is supported', true);
+                } else {
+                    this.addTestResult('✗ MediaStreamTrackProcessor is not supported - will use fallback', false);
+                }
+                
+                if (window.MediaStreamTrackGenerator) {
+                    this.addTestResult('✓ MediaStreamTrackGenerator is supported', true);
+                } else {
+                    this.addTestResult('✗ MediaStreamTrackGenerator is not supported - will use fallback', false);
+                }
+            }
+            
+            async testCameraCapture() {
+                try {
+                    this.updateStatus('Testing camera capture with getUserMedia...', 'info');
+                    
+                    // Test original getUserMedia
+                    const originalStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: true, 
+                        audio: false 
+                    });
+                    
+                    this.originalStream = originalStream;
+                    this.originalVideo.srcObject = originalStream;
+                    
+                    this.addTestResult('✓ Original getUserMedia call successful', true);
+                    this.updateStatus('Camera capture successful! Check if interception worked...', 'success');
+                    
+                } catch (error) {
+                    this.addTestResult(`✗ Camera capture failed: ${error.message}`, false);
+                    this.updateStatus(`Camera capture failed: ${error.message}`, 'error');
+                }
+            }
+            
+            async testScreenCapture() {
+                try {
+                    this.updateStatus('Testing screen capture with getDisplayMedia...', 'info');
+                    
+                    // Test original getDisplayMedia
+                    const originalStream = await navigator.mediaDevices.getDisplayMedia({ 
+                        video: true, 
+                        audio: false 
+                    });
+                    
+                    this.originalStream = originalStream;
+                    this.originalVideo.srcObject = originalStream;
+                    
+                    this.addTestResult('✓ Original getDisplayMedia call successful', true);
+                    this.updateStatus('Screen capture successful! Check if interception worked...', 'success');
+                    
+                } catch (error) {
+                    this.addTestResult(`✗ Screen capture failed: ${error.message}`, false);
+                    this.updateStatus(`Screen capture failed: ${error.message}`, 'error');
+                }
+            }
+            
+            stopStreams() {
+                if (this.originalStream) {
+                    this.originalStream.getTracks().forEach(track => track.stop());
+                    this.originalStream = null;
+                }
+                if (this.interceptedStream) {
+                    this.interceptedStream.getTracks().forEach(track => track.stop());
+                    this.interceptedStream = null;
+                }
+                
+                this.originalVideo.srcObject = null;
+                this.interceptedVideo.srcObject = null;
+                
+                this.updateStatus('All streams stopped', 'info');
+            }
+        }
+        
+        // Initialize tester when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new WebRTCTester();
+        });
+    </script>
+</body>
+</html>

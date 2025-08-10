@@ -327,6 +327,25 @@ class SmootherSkinProcessor {
       chrome.runtime.sendMessage(message, resolve);
     });
   }
+
+  // Method for processing video frames from stream interceptor
+  async processVideoFrame(video, canvas, options = {}) {
+    try {
+      // Update canvas size if needed
+      if (video && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      
+      // Apply WebGL processing
+      this.applyWebGLFilters(canvas);
+      
+      return canvas;
+    } catch (error) {
+      console.error('Error processing video frame:', error);
+      return canvas;
+    }
+  }
   
   destroy() {
     // Stop processing all videos
