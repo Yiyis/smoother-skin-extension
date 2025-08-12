@@ -1,60 +1,108 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smoother Skin</title>
+  <meta charset="utf-8">
+  <title>Smoother Skin Extension</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="popup-container">
-    <header class="popup-header">
+  <div class="container">
+    <div class="header">
       <h1>Smoother Skin</h1>
-      <div class="status-indicator">
-        <span class="status-dot" id="statusDot"></span>
-        <span class="status-text" id="statusText">Loading...</span>
+      <div class="status">
+        <div id="statusDot" class="status-dot inactive"></div>
+        <span id="statusText">Inactive</span>
       </div>
-    </header>
+    </div>
     
-    <main class="popup-main">
-      <div class="control-section">
-        <label class="toggle-label">
-          <input type="checkbox" id="enableToggle">
-          <span class="toggle-slider"></span>
-          <span class="toggle-text">Enable Skin Smoothing</span>
+    <div class="controls">
+      <!-- Main Toggle -->
+      <div class="control-group">
+        <label for="enableToggle" class="control-label">
+          <span class="label-text">Enable Extension</span>
+          <div class="toggle-wrapper">
+            <input type="checkbox" id="enableToggle" class="toggle-input">
+            <label for="enableToggle" class="toggle-label"></label>
+          </div>
         </label>
       </div>
       
-      <div class="control-section">
-        <label for="smoothingLevel">Smoothing Level:</label>
-        <select id="smoothingLevel" disabled>
-          <option value="light">Light</option>
+      <!-- Smoothing Level -->
+      <div class="control-group">
+        <label for="smoothingLevel" class="control-label">Smoothing Level</label>
+        <select id="smoothingLevel" class="control-select" disabled>
+          <option value="low">Low</option>
           <option value="medium" selected>Medium</option>
-          <option value="strong">Strong</option>
+          <option value="high">High</option>
+          <option value="ultra">Ultra</option>
         </select>
       </div>
       
-      <div class="control-section">
-        <label class="checkbox-label">
-          <input type="checkbox" id="autoStart">
-          <span class="checkbox-custom"></span>
-          <span class="checkbox-text">Auto-start on video calls</span>
+      <!-- Beautification Intensity -->
+      <div class="control-group">
+        <label for="beautificationIntensity" class="control-label">Beautification Intensity</label>
+        <div class="slider-container">
+          <input type="range" id="beautificationIntensity" class="control-slider" 
+                 min="0" max="100" value="60" disabled>
+          <span id="beautificationValue" class="slider-value">60%</span>
+        </div>
+      </div>
+      
+      <!-- Feature Preservation -->
+      <div class="control-group">
+        <label for="featurePreservation" class="control-label">
+          <span class="label-text">Preserve Facial Features</span>
+          <div class="toggle-wrapper">
+            <input type="checkbox" id="featurePreservation" class="toggle-input" checked disabled>
+            <label for="featurePreservation" class="toggle-label"></label>
+          </div>
+        </label>
+        <div class="control-description">Protect eyes, mouth, and nose from smoothing</div>
+      </div>
+      
+      <!-- Auto Start -->
+      <div class="control-group">
+        <label for="autoStart" class="control-label">
+          <span class="label-text">Auto-start on Video</span>
+          <div class="toggle-wrapper">
+            <input type="checkbox" id="autoStart" class="toggle-input">
+            <label for="autoStart" class="toggle-label"></label>
+          </div>
         </label>
       </div>
       
-      <div class="info-section">
-        <p class="info-text">
-          <strong>Supported platforms:</strong><br>
-          • Google Meet<br>
-          • Zoom<br>
-          • Microsoft Teams
-        </p>
+      <!-- Performance Mode -->
+      <div class="control-group">
+        <label for="performanceMode" class="control-label">Performance Mode</label>
+        <select id="performanceMode" class="control-select">
+          <option value="balanced" selected>Balanced</option>
+          <option value="performance">Performance</option>
+          <option value="quality">Quality</option>
+        </select>
+        <div class="control-description">Balances quality vs. performance</div>
       </div>
-    </main>
+    </div>
     
-    <footer class="popup-footer">
-      <button id="resetSettings" class="reset-btn">Reset to Defaults</button>
-    </footer>
+    <!-- Performance Info -->
+    <div class="performance-info">
+      <div class="info-row">
+        <span class="info-label">Current Quality:</span>
+        <span id="currentQuality" class="info-value">High</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Processing Time:</span>
+        <span id="processingTime" class="info-value">--</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Frame Rate:</span>
+        <span id="frameRate" class="info-value">--</span>
+      </div>
+    </div>
+    
+    <!-- Actions -->
+    <div class="actions">
+      <button id="resetSettings" class="btn btn-secondary">Reset to Defaults</button>
+    </div>
   </div>
   
   <script src="popup.js"></script>

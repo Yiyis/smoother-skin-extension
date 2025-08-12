@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Smoother Skin Extension",
   "version": "1.0.0",
-  "description": "A Chrome extension that applies real-time skin smoothing filters to video calls",
+  "description": "A Chrome extension that applies real-time AI-powered skin smoothing and beautification to video calls",
   "permissions": [
     "activeTab",
     "storage",
@@ -33,9 +33,12 @@
         "libs/*",
         "assets/*",
         "content-scripts/video-processor.js",
-        "libs/core/performance-monitor.js",
-        "libs/core/worker-manager.js",
-        "libs/core/frame-processor.js"
+        "libs/core/*",
+        "libs/mediapipe/*",
+        "libs/tensorflow/*",
+        "libs/webrtc/*",
+        "libs/webgl-filters/*",
+        "libs/canvas/*"
       ],
       "matches": ["<all_urls>"]
     }

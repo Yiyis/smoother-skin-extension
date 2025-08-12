@@ -6,12 +6,17 @@ class MediaPipeIntegrationExample {
         this.outputCanvas = null;
         this.isRunning = false;
         
+        // AI Beautification Pipeline
+        this.beautificationPipeline = null;
+        
         // UI controls
         this.controls = {
             quality: 'high',
             smoothing: 0.5,
             enableTracking: true,
-            enableOptimization: true
+            enableOptimization: true,
+            beautificationIntensity: 0.6,
+            enableFeaturePreservation: true
         };
         
         this.init();
@@ -27,6 +32,16 @@ class MediaPipeIntegrationExample {
                 enableMemoryOptimization: true,
                 targetFPS: 30,
                 maxFaces: 1
+            });
+            
+            // Initialize AI Beautification Pipeline
+            this.beautificationPipeline = new AIBeautificationPipeline({
+                smoothingIntensity: this.controls.smoothing,
+                quality: this.controls.quality,
+                enableAdaptiveQuality: true,
+                enableRealTimeOptimization: true,
+                preserveFeatures: this.controls.enableFeaturePreservation,
+                featurePreservationStrength: 0.8
             });
             
             // Set up event handlers
@@ -159,6 +174,94 @@ class MediaPipeIntegrationExample {
                 enableMemoryOptimization: enabled
             });
         }
+    }
+    
+    /**
+     * Apply skin smoothing using the AI Beautification Pipeline
+     */
+    async applySkinSmoothing(skinMasks) {
+        if (!this.beautificationPipeline || !this.videoElement || !this.outputCanvas) {
+            return;
+        }
+        
+        try {
+            // Process beautification with current controls
+            const result = await this.beautificationPipeline.processBeautification(
+                this.videoElement,
+                skinMasks,
+                {
+                    smoothingIntensity: this.controls.smoothing,
+                    beautificationIntensity: this.controls.beautificationIntensity,
+                    preserveFeatures: this.controls.enableFeaturePreservation,
+                    quality: this.controls.quality
+                }
+            );
+            
+            // Display the result
+            if (result && result.result) {
+                const ctx = this.outputCanvas.getContext('2d');
+                ctx.clearRect(0, 0, this.outputCanvas.width, this.outputCanvas.height);
+                ctx.drawImage(result.result, 0, 0, this.outputCanvas.width, this.outputCanvas.height);
+                
+                // Update performance metrics
+                this.updatePerformanceDisplay({
+                    currentFPS: 1000 / result.processingTime,
+                    memoryUsage: performance.memory ? performance.memory.usedJSHeapSize : 0,
+                    averageProcessingTime: result.processingTime
+                });
+            }
+            
+        } catch (error) {
+            console.error('Skin smoothing failed:', error);
+            this.handleError({ error });
+        }
+    }
+    
+    /**
+     * Update beautification intensity
+     */
+    updateBeautificationIntensity(intensity) {
+        this.controls.beautificationIntensity = Math.max(0, Math.min(1, intensity));
+        
+        if (this.beautificationPipeline) {
+            this.beautificationPipeline.updateOptions({
+                smoothingIntensity: this.controls.smoothing,
+                enableSkinToneEnhancement: this.controls.beautificationIntensity > 0.3,
+                enablePoreReduction: this.controls.beautificationIntensity > 0.5,
+                enableWrinkleSmoothing: this.controls.beautificationIntensity > 0.6,
+                enableBlemishRemoval: this.controls.beautificationIntensity > 0.7
+            });
+        }
+    }
+    
+    /**
+     * Toggle feature preservation
+     */
+    toggleFeaturePreservation(enabled) {
+        this.controls.enableFeaturePreservation = enabled;
+        
+        if (this.beautificationPipeline) {
+            this.beautificationPipeline.updateOptions({
+                preserveFeatures: enabled,
+                featurePreservationStrength: enabled ? 0.8 : 0.0
+            });
+        }
+    }
+    
+    /**
+     * Get beautification pipeline status
+     */
+    getBeautificationStatus() {
+        if (!this.beautificationPipeline) {
+            return { initialized: false, processing: false };
+        }
+        
+        return {
+            initialized: this.beautificationPipeline.isInitialized,
+            processing: this.beautificationPipeline.isProcessing,
+            performance: this.beautificationPipeline.getPerformanceMetrics(),
+            options: this.beautificationPipeline.options
+        };
     }
     
     // UI update methods

@@ -16,9 +16,16 @@ class PopupController {
     this.elements = {
       enableToggle: document.getElementById('enableToggle'),
       smoothingLevel: document.getElementById('smoothingLevel'),
+      beautificationIntensity: document.getElementById('beautificationIntensity'),
+      beautificationValue: document.getElementById('beautificationValue'),
+      featurePreservation: document.getElementById('featurePreservation'),
       autoStart: document.getElementById('autoStart'),
+      performanceMode: document.getElementById('performanceMode'),
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
+      currentQuality: document.getElementById('currentQuality'),
+      processingTime: document.getElementById('processingTime'),
+      frameRate: document.getElementById('frameRate'),
       resetSettings: document.getElementById('resetSettings')
     };
   }
@@ -34,9 +41,24 @@ class PopupController {
       this.updateSmoothingLevel(e.target.value);
     });
     
+    // Beautification intensity change
+    this.elements.beautificationIntensity.addEventListener('input', (e) => {
+      this.updateBeautificationIntensity(e.target.value);
+    });
+    
+    // Feature preservation toggle
+    this.elements.featurePreservation.addEventListener('change', (e) => {
+      this.updateFeaturePreservation(e.target.checked);
+    });
+    
     // Auto-start toggle
     this.elements.autoStart.addEventListener('change', (e) => {
       this.updateAutoStart(e.target.checked);
+    });
+    
+    // Performance mode change
+    this.elements.performanceMode.addEventListener('change', (e) => {
+      this.updatePerformanceMode(e.target.value);
     });
     
     // Reset settings
@@ -59,7 +81,7 @@ class PopupController {
   }
   
   updateUI() {
-    const { enabled, smoothingLevel, autoStart } = this.settings;
+    const { enabled, smoothingLevel, beautificationIntensity, featurePreservation, autoStart, performanceMode } = this.settings;
     
     // Update toggle state
     this.elements.enableToggle.checked = enabled;
@@ -68,11 +90,41 @@ class PopupController {
     this.elements.smoothingLevel.value = smoothingLevel || 'medium';
     this.elements.smoothingLevel.disabled = !enabled;
     
+    // Update beautification intensity
+    const intensity = beautificationIntensity || 60;
+    this.elements.beautificationIntensity.value = intensity;
+    this.elements.beautificationValue.textContent = `${intensity}%`;
+    this.elements.beautificationIntensity.disabled = !enabled;
+    
+    // Update feature preservation
+    this.elements.featurePreservation.checked = featurePreservation !== false;
+    this.elements.featurePreservation.disabled = !enabled;
+    
     // Update auto-start
     this.elements.autoStart.checked = autoStart || false;
     
+    // Update performance mode
+    this.elements.performanceMode.value = performanceMode || 'balanced';
+    
     // Update status indicator
     this.updateStatusIndicator(enabled);
+    
+    // Enable/disable controls based on extension state
+    this.toggleControls(enabled);
+  }
+  
+  toggleControls(enabled) {
+    const controls = [
+      this.elements.smoothingLevel,
+      this.elements.beautificationIntensity,
+      this.elements.featurePreservation
+    ];
+    
+    controls.forEach(control => {
+      if (control) {
+        control.disabled = !enabled;
+      }
+    });
   }
   
   updateStatusIndicator(enabled) {
@@ -94,27 +146,20 @@ class PopupController {
         this.settings.enabled = response.enabled;
         this.updateUI();
         
-        // Enable/disable other controls
-        this.elements.smoothingLevel.disabled = !response.enabled;
-        
         // Show feedback
         this.showFeedback(enabled ? 'Extension enabled' : 'Extension disabled');
       }
     } catch (error) {
       console.error('Failed to toggle extension:', error);
       this.showError('Failed to toggle extension');
-      
-      // Revert toggle state
-      this.elements.enableToggle.checked = !enabled;
     }
   }
   
   async updateSmoothingLevel(level) {
     try {
-      const newSettings = { ...this.settings, smoothingLevel: level };
       const response = await this.sendMessage({ 
-        action: 'updateSettings', 
-        settings: newSettings 
+        action: 'updateSmoothingLevel', 
+        level: level 
       });
       
       if (response && response.success) {
@@ -124,18 +169,51 @@ class PopupController {
     } catch (error) {
       console.error('Failed to update smoothing level:', error);
       this.showError('Failed to update smoothing level');
+    }
+  }
+  
+  async updateBeautificationIntensity(intensity) {
+    try {
+      // Update display immediately
+      this.elements.beautificationValue.textContent = `${intensity}%`;
       
-      // Revert selection
-      this.elements.smoothingLevel.value = this.settings.smoothingLevel || 'medium';
+      const response = await this.sendMessage({ 
+        action: 'updateBeautificationIntensity', 
+        intensity: parseInt(intensity) / 100 
+      });
+      
+      if (response && response.success) {
+        this.settings.beautificationIntensity = parseInt(intensity);
+        this.showFeedback(`Beautification intensity set to ${intensity}%`);
+      }
+    } catch (error) {
+      console.error('Failed to update beautification intensity:', error);
+      this.showError('Failed to update beautification intensity');
+    }
+  }
+  
+  async updateFeaturePreservation(enabled) {
+    try {
+      const response = await this.sendMessage({ 
+        action: 'updateFeaturePreservation', 
+        enabled: enabled 
+      });
+      
+      if (response && response.success) {
+        this.settings.featurePreservation = enabled;
+        this.showFeedback(`Feature preservation ${enabled ? 'enabled' : 'disabled'}`);
+      }
+    } catch (error) {
+      console.error('Failed to update feature preservation:', error);
+      this.showError('Failed to update feature preservation');
     }
   }
   
   async updateAutoStart(enabled) {
     try {
-      const newSettings = { ...this.settings, autoStart: enabled };
       const response = await this.sendMessage({ 
-        action: 'updateSettings', 
-        settings: newSettings 
+        action: 'updateAutoStart', 
+        enabled: enabled 
       });
       
       if (response && response.success) {
@@ -143,29 +221,33 @@ class PopupController {
         this.showFeedback(`Auto-start ${enabled ? 'enabled' : 'disabled'}`);
       }
     } catch (error) {
-      console.error('Failed to update auto-start setting:', error);
-      this.showError('Failed to update auto-start setting');
+      console.error('Failed to update auto-start:', error);
+      this.showError('Failed to update auto-start');
+    }
+  }
+  
+  async updatePerformanceMode(mode) {
+    try {
+      const response = await this.sendMessage({ 
+        action: 'updatePerformanceMode', 
+        mode: mode 
+      });
       
-      // Revert checkbox state
-      this.elements.autoStart.checked = !enabled;
+      if (response && response.success) {
+        this.settings.performanceMode = mode;
+        this.showFeedback(`Performance mode set to ${mode}`);
+      }
+    } catch (error) {
+      console.error('Failed to update performance mode:', error);
+      this.showError('Failed to update performance mode');
     }
   }
   
   async resetToDefaults() {
     try {
-      const defaultSettings = {
-        enabled: true,
-        smoothingLevel: 'medium',
-        autoStart: false
-      };
-      
-      const response = await this.sendMessage({ 
-        action: 'updateSettings', 
-        settings: defaultSettings 
-      });
-      
+      const response = await this.sendMessage({ action: 'resetSettings' });
       if (response && response.success) {
-        this.settings = defaultSettings;
+        this.settings = response.settings;
         this.updateUI();
         this.showFeedback('Settings reset to defaults');
       }
@@ -175,80 +257,58 @@ class PopupController {
     }
   }
   
-  sendMessage(message) {
-    return new Promise((resolve) => {
-      chrome.runtime.sendMessage(message, resolve);
-    });
+  // Update performance display
+  updatePerformanceDisplay(performance) {
+    if (performance.currentQuality) {
+      this.elements.currentQuality.textContent = performance.currentQuality;
+    }
+    
+    if (performance.averageProcessingTime) {
+      this.elements.processingTime.textContent = `${performance.averageProcessingTime.toFixed(1)}ms`;
+    }
+    
+    if (performance.currentFPS) {
+      this.elements.frameRate.textContent = `${Math.round(performance.currentFPS)} FPS`;
+    }
   }
   
+  // Show feedback message
   showFeedback(message) {
     // Create temporary feedback element
     const feedback = document.createElement('div');
+    feedback.className = 'feedback-message';
     feedback.textContent = message;
-    feedback.style.cssText = `
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: white;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-size: 12px;
-      z-index: 1000;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    `;
     
     document.body.appendChild(feedback);
     
-    // Fade in
-    setTimeout(() => feedback.style.opacity = '1', 10);
-    
-    // Remove after delay
+    // Remove after 2 seconds
     setTimeout(() => {
-      feedback.style.opacity = '0';
-      setTimeout(() => {
-        if (feedback.parentElement) {
-          feedback.parentElement.removeChild(feedback);
-        }
-      }, 300);
+      if (feedback.parentNode) {
+        feedback.parentNode.removeChild(feedback);
+      }
     }, 2000);
   }
   
+  // Show error message
   showError(message) {
-    // Create temporary error element
-    const error = document.createElement('div');
-    error.textContent = message;
-    error.style.cssText = `
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #ef4444;
-      color: white;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-size: 12px;
-      z-index: 1000;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    `;
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback-message error';
+    feedback.textContent = message;
     
-    document.body.appendChild(error);
+    document.body.appendChild(feedback);
     
-    // Fade in
-    setTimeout(() => error.style.opacity = '1', 10);
-    
-    // Remove after delay
     setTimeout(() => {
-      error.style.opacity = '0';
-      setTimeout(() => {
-        if (error.parentElement) {
-          error.parentElement.removeChild(error);
-        }
-      }, 300);
+      if (feedback.parentNode) {
+        feedback.parentNode.removeChild(feedback);
+      }
     }, 3000);
+  }
+  
+  // Send message to background script
+  async sendMessage(message) {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(message, resolve);
+    });
   }
 }
 

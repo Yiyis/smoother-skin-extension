@@ -1,4 +1,4 @@
-// Video processor for real-time skin smoothing
+// Video processor for real-time skin smoothing with AI Beautification Pipeline
 class SmootherSkinProcessor {
   constructor() {
     this.videos = new Set();
@@ -6,12 +6,30 @@ class SmootherSkinProcessor {
     this.contexts = new Map();
     this.isProcessing = false;
     this.smoothingLevel = 'medium';
+    this.beautificationIntensity = 0.6;
+    this.featurePreservation = true;
+    this.performanceMode = 'balanced';
+    
+    // AI Beautification Pipeline
+    this.beautificationPipeline = null;
+    
+    // Settings
+    this.settings = {
+      enabled: true,
+      smoothingLevel: 'medium',
+      beautificationIntensity: 0.6,
+      featurePreservation: true,
+      performanceMode: 'balanced'
+    };
+    
     this.filters = {
       blur: 0.5,
       brightness: 1.1,
       contrast: 1.05,
       saturation: 0.95
     };
+    
+    this.init();
   }
   
   async init() {
@@ -19,17 +37,169 @@ class SmootherSkinProcessor {
       // Load settings
       const response = await this.sendMessage({ action: 'getSettings' });
       if (response) {
-        this.smoothingLevel = response.smoothingLevel || 'medium';
-        this.updateFilterSettings();
+        this.settings = response;
+        this.updateSettings();
       }
       
       // Set up WebGL context
       this.setupWebGL();
       
-      console.log('SmootherSkinProcessor initialized');
+      // Initialize AI Beautification Pipeline
+      await this.initializeBeautificationPipeline();
+      
+      // Set up message listener for settings changes
+      this.setupMessageListener();
+      
+      console.log('SmootherSkinProcessor initialized with AI Beautification Pipeline');
     } catch (error) {
       console.error('Failed to initialize SmootherSkinProcessor:', error);
     }
+  }
+  
+  async initializeBeautificationPipeline() {
+    try {
+      // Dynamically load the AI Beautification Pipeline
+      if (typeof AIBeautificationPipeline !== 'undefined') {
+        this.beautificationPipeline = new AIBeautificationPipeline({
+          smoothingIntensity: this.beautificationIntensity,
+          quality: this.smoothingLevel,
+          enableAdaptiveQuality: true,
+          enableRealTimeOptimization: true,
+          preserveFeatures: this.featurePreservation,
+          featurePreservationStrength: 0.8
+        });
+        
+        console.log('AI Beautification Pipeline initialized');
+      } else {
+        console.warn('AI Beautification Pipeline not available, falling back to basic processing');
+      }
+    } catch (error) {
+      console.error('Failed to initialize AI Beautification Pipeline:', error);
+    }
+  }
+  
+  setupMessageListener() {
+    // Listen for messages from the background script
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      switch (message.action) {
+        case 'extensionToggled':
+          this.settings.enabled = message.enabled;
+          this.toggleProcessing(message.enabled);
+          break;
+          
+        case 'smoothingLevelChanged':
+          this.settings.smoothingLevel = message.level;
+          this.updateSmoothingLevel(message.level);
+          break;
+          
+        case 'beautificationIntensityChanged':
+          this.settings.beautificationIntensity = message.intensity;
+          this.updateBeautificationIntensity(message.intensity);
+          break;
+          
+        case 'featurePreservationChanged':
+          this.settings.featurePreservation = message.enabled;
+          this.updateFeaturePreservation(message.enabled);
+          break;
+          
+        case 'performanceModeChanged':
+          this.settings.performanceMode = message.mode;
+          this.updatePerformanceMode(message.mode);
+          break;
+          
+        case 'settingsReset':
+          this.settings = message.settings;
+          this.updateSettings();
+          break;
+      }
+    });
+  }
+  
+  updateSettings() {
+    this.smoothingLevel = this.settings.smoothingLevel;
+    this.beautificationIntensity = this.settings.beautificationIntensity;
+    this.featurePreservation = this.settings.featurePreservation;
+    this.performanceMode = this.settings.performanceMode;
+    
+    this.updateFilterSettings();
+    
+    if (this.beautificationPipeline) {
+      this.beautificationPipeline.updateOptions({
+        smoothingIntensity: this.beautificationIntensity,
+        quality: this.smoothingLevel,
+        preserveFeatures: this.featurePreservation
+      });
+    }
+  }
+  
+  updateSmoothingLevel(level) {
+    this.smoothingLevel = level;
+    this.updateFilterSettings();
+    
+    if (this.beautificationPipeline) {
+      this.beautificationPipeline.updateOptions({
+        quality: level
+      });
+    }
+  }
+  
+  updateBeautificationIntensity(intensity) {
+    this.beautificationIntensity = intensity;
+    
+    if (this.beautificationPipeline) {
+      this.beautificationPipeline.updateOptions({
+        smoothingIntensity: intensity,
+        enableSkinToneEnhancement: intensity > 0.3,
+        enablePoreReduction: intensity > 0.5,
+        enableWrinkleSmoothing: intensity > 0.6,
+        enableBlemishRemoval: intensity > 0.7
+      });
+    }
+  }
+  
+  updateFeaturePreservation(enabled) {
+    this.featurePreservation = enabled;
+    
+    if (this.beautificationPipeline) {
+      this.beautificationPipeline.updateOptions({
+        preserveFeatures: enabled,
+        featurePreservationStrength: enabled ? 0.8 : 0.0
+      });
+    }
+  }
+  
+  updatePerformanceMode(mode) {
+    this.performanceMode = mode;
+    
+    if (this.beautificationPipeline) {
+      this.beautificationPipeline.updateOptions({
+        enableAdaptiveQuality: mode === 'balanced',
+        enableRealTimeOptimization: mode !== 'quality'
+      });
+    }
+  }
+  
+  toggleProcessing(enabled) {
+    this.settings.enabled = enabled;
+    
+    if (enabled) {
+      this.startProcessing();
+    } else {
+      this.stopProcessing();
+    }
+  }
+  
+  startProcessing() {
+    if (this.isProcessing) return;
+    
+    this.isProcessing = true;
+    this.processVideos();
+    console.log('Started video processing');
+  }
+  
+  stopProcessing() {
+    this.isProcessing = false;
+    console.log('Stopped video processing');
   }
   
   setupWebGL() {
@@ -201,60 +371,225 @@ class SmootherSkinProcessor {
     });
   }
   
-  setupVideoProcessing(video) {
-    // Create canvas for this video
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+  /**
+   * Process videos with AI beautification
+   */
+  async processVideos() {
+    if (!this.isProcessing) return;
     
-    // Position canvas over video
-    const rect = video.getBoundingClientRect();
-    canvas.style.position = 'absolute';
-    canvas.style.left = rect.left + 'px';
-    canvas.style.top = rect.top + 'px';
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = rect.height + 'px';
-    canvas.style.pointerEvents = 'none';
-    canvas.style.zIndex = '1000';
-    
-    // Hide original video
-    video.style.opacity = '0';
-    
-    // Store references
-    this.canvases.set(video, canvas);
-    this.contexts.set(video, ctx);
-    
-    // Add canvas to DOM
-    video.parentElement.appendChild(canvas);
-    
-    // Start processing
-    this.processVideo(video, canvas, ctx);
+    try {
+      // Find all video elements on the page
+      const videos = document.querySelectorAll('video');
+      
+      videos.forEach(video => {
+        if (!this.videos.has(video)) {
+          this.setupVideoProcessing(video);
+        }
+      });
+      
+      // Continue processing
+      if (this.isProcessing) {
+        requestAnimationFrame(() => this.processVideos());
+      }
+    } catch (error) {
+      console.error('Error processing videos:', error);
+      // Continue processing even if there's an error
+      if (this.isProcessing) {
+        requestAnimationFrame(() => this.processVideos());
+      }
+    }
   }
   
-  processVideo(video, canvas, ctx) {
-    const processFrame = () => {
-      if (!this.videos.has(video)) return;
+  /**
+   * Setup processing for a specific video element
+   */
+  setupVideoProcessing(video) {
+    try {
+      // Create canvas for processing
+      const canvas = document.createElement('canvas');
+      canvas.style.position = 'absolute';
+      canvas.style.top = '0';
+      canvas.style.left = '0';
+      canvas.style.pointerEvents = 'none';
+      canvas.style.zIndex = '1000';
       
-      try {
-        // Update canvas size if needed
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-        }
-        
-        // Draw video frame to canvas
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Apply WebGL processing
-        this.applyWebGLFilters(canvas);
-        
-        // Continue processing
-        requestAnimationFrame(processFrame);
-      } catch (error) {
-        console.error('Error processing video frame:', error);
-      }
-    };
+      // Match video dimensions
+      canvas.width = video.videoWidth || video.clientWidth;
+      canvas.height = video.videoHeight || video.clientHeight;
+      
+      // Insert canvas after video
+      video.parentNode.insertBefore(canvas, video.nextSibling);
+      
+      // Store references
+      this.videos.add(video);
+      this.canvases.set(video, canvas);
+      this.contexts.set(video, canvas.getContext('2d'));
+      
+      // Start processing this video
+      this.processVideo(video, canvas);
+      
+      console.log('Video processing setup for:', video);
+    } catch (error) {
+      console.error('Failed to setup video processing:', error);
+    }
+  }
+  
+  /**
+   * Process individual video with AI beautification
+   */
+  async processVideo(video, canvas) {
+    if (!this.isProcessing || !this.settings.enabled) return;
     
-    processFrame();
+    try {
+      // Check if video is playing and has valid dimensions
+      if (video.paused || video.ended || !video.videoWidth || !video.videoHeight) {
+        // Retry after a short delay
+        setTimeout(() => this.processVideo(video, canvas), 100);
+        return;
+      }
+      
+      // Update canvas dimensions if needed
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      
+      // Process with AI beautification if available
+      if (this.beautificationPipeline && this.beautificationPipeline.isInitialized) {
+        await this.processWithAIBeautification(video, canvas);
+      } else {
+        // Fallback to basic processing
+        this.processWithBasicFilters(video, canvas);
+      }
+      
+      // Continue processing this video
+      if (this.isProcessing && this.settings.enabled) {
+        requestAnimationFrame(() => this.processVideo(video, canvas));
+      }
+      
+    } catch (error) {
+      console.error('Error processing video:', error);
+      // Continue processing even if there's an error
+      if (this.isProcessing && this.settings.enabled) {
+        requestAnimationFrame(() => this.processVideo(video, canvas));
+      }
+    }
+  }
+  
+  /**
+   * Process video with AI beautification pipeline
+   */
+  async processWithAIBeautification(video, canvas) {
+    try {
+      // Create mock skin masks for now (in a real implementation, this would come from MediaPipe)
+      const skinMasks = this.createMockSkinMasks(video);
+      
+      // Process with AI beautification
+      const result = await this.beautificationPipeline.processBeautification(
+        video,
+        skinMasks,
+        {
+          smoothingIntensity: this.beautificationIntensity,
+          preserveFeatures: this.featurePreservation,
+          quality: this.smoothingLevel
+        }
+      );
+      
+      if (result && result.result) {
+        // Display the beautified result
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(result.result, 0, 0, canvas.width, canvas.height);
+      }
+      
+    } catch (error) {
+      console.error('AI beautification failed, falling back to basic processing:', error);
+      this.processWithBasicFilters(video, canvas);
+    }
+  }
+  
+  /**
+   * Process video with basic filters (fallback)
+   */
+  processWithBasicFilters(video, canvas) {
+    const ctx = canvas.getContext('2d');
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw video with basic filters
+    ctx.filter = `blur(${this.filters.blur * this.beautificationIntensity}px) 
+                  brightness(${this.filters.brightness}) 
+                  contrast(${this.filters.contrast}) 
+                  saturate(${this.filters.saturation})`;
+    
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Reset filter
+    ctx.filter = 'none';
+  }
+  
+  /**
+   * Create mock skin masks for testing (replace with real MediaPipe integration)
+   */
+  createMockSkinMasks(video) {
+    // This is a simplified mock - in reality, this would come from MediaPipe face detection
+    const centerX = video.videoWidth / 2;
+    const centerY = video.videoHeight / 2;
+    const faceSize = Math.min(video.videoWidth, video.videoHeight) * 0.3;
+    
+    // Create a simple circular face mask
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    
+    // Draw face region
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, faceSize, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    return [{
+      canvas: canvas,
+      boundingBox: {
+        x: centerX - faceSize,
+        y: centerY - faceSize,
+        width: faceSize * 2,
+        height: faceSize * 2
+      },
+      face: {
+        landmarks: this.createMockLandmarks(centerX, centerY, faceSize)
+      }
+    }];
+  }
+  
+  /**
+   * Create mock facial landmarks
+   */
+  createMockLandmarks(centerX, centerY, faceSize) {
+    const landmarks = [];
+    
+    // Left eye
+    landmarks.push({ x: centerX - faceSize * 0.3, y: centerY - faceSize * 0.2 });
+    landmarks.push({ x: centerX - faceSize * 0.2, y: centerY - faceSize * 0.2 });
+    landmarks.push({ x: centerX - faceSize * 0.1, y: centerY - faceSize * 0.2 });
+    
+    // Right eye
+    landmarks.push({ x: centerX + faceSize * 0.1, y: centerY - faceSize * 0.2 });
+    landmarks.push({ x: centerX + faceSize * 0.2, y: centerY - faceSize * 0.2 });
+    landmarks.push({ x: centerX + faceSize * 0.3, y: centerY - faceSize * 0.2 });
+    
+    // Nose
+    landmarks.push({ x: centerX, y: centerY });
+    landmarks.push({ x: centerX, y: centerY + faceSize * 0.1 });
+    
+    // Mouth
+    landmarks.push({ x: centerX - faceSize * 0.2, y: centerY + faceSize * 0.3 });
+    landmarks.push({ x: centerX, y: centerY + faceSize * 0.3 });
+    landmarks.push({ x: centerX + faceSize * 0.2, y: centerY + faceSize * 0.3 });
+    
+    return landmarks;
   }
   
   applyWebGLFilters(canvas) {
